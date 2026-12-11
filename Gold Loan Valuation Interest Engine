@@ -1,0 +1,246 @@
+#include <iostream>
+#include <iomanip>
+#include <string>
+#include <stdexcept>
+using namespace std;
+
+struct Pledge {
+    int id;
+    string customerName;
+    double weight;
+    double purity;
+    double goldRate;
+    double stoneWeight;
+    bool promotional;
+};
+
+class Valuer {
+private:
+    const double MAX_LTV;
+    const double PROMO_LTV;
+    const double ANNUAL_INTEREST_RATE;
+
+    void validate(double weight, double purity,
+                  double rate, double stoneWeight) const {
+
+        if (weight <= 0)
+            throw invalid_argument("Gold weight must be positive!");
+
+        if (purity <= 0 || purity > 100)
+            throw invalid_argument("Purity must be between 1 and 100!");
+
+        if (rate <= 0)
+            throw invalid_argument("Gold rate must be positive!");
+
+        if (stoneWeight < 0 || stoneWeight >= weight)
+            throw invalid_argument("Invalid stone weight!");
+    }
+
+public:
+    Valuer()
+        : MAX_LTV(0.75),
+          PROMO_LTV(0.80),
+          ANNUAL_INTEREST_RATE(12.0) {
+    }
+
+    // Overloading 1: Basic loan calculation
+    double loanAmount(double weight, double purity,
+                      double rate) const {
+
+        validate(weight, purity, rate, 0);
+
+        double goldValue = weight * (purity / 100.0) * rate;
+
+        return goldValue * MAX_LTV;
+    }
+
+    // Overloading 2: Loan calculation after stone deduction
+    double loanAmount(double weight, double purity,
+                      double rate, double stoneWeight) const {
+
+        validate(weight, purity, rate, stoneWeight);
+
+        double netWeight = weight - stoneWeight;
+
+        double goldValue = netWeight * (purity / 100.0) * rate;
+
+        return goldValue * MAX_LTV;
+    }
+
+    // Overloading 3: Promotional loan calculation
+    double loanAmount(double weight, double purity,
+                      double rate, double stoneWeight,
+                      bool promotional) const {
+
+        validate(weight, purity, rate, stoneWeight);
+
+        double netWeight = weight - stoneWeight;
+
+        double goldValue = netWeight * (purity / 100.0) * rate;
+
+        double ratio = promotional ? PROMO_LTV : MAX_LTV;
+
+        return goldValue * ratio;
+    }
+
+    // Calculate monthly simple interest
+    double monthlyInterest(double loan) const {
+        return loan * (ANNUAL_INTEREST_RATE / 100.0) / 12.0;
+    }
+
+    // Display valuation sheet
+    void printValuation(Pledge p, double loan,
+                        int calculationType) const {
+
+        double netWeight = p.weight - p.stoneWeight;
+
+        double goldValue = netWeight *
+                           (p.purity / 100.0) *
+                           p.goldRate;
+
+        double interest = monthlyInterest(loan);
+
+        cout << "\n";
+        cout << "==============================================\n";
+        cout << "          GOLD LOAN VALUATION SHEET\n";
+        cout << "==============================================\n";
+
+        cout << left << setw(22) << "Customer Name"
+             << ": " << p.customerName << "\n";
+
+        cout << left << setw(22) << "Pledge ID"
+             << ": " << p.id << "\n";
+
+        cout << left << setw(22) << "Gross Weight"
+             << ": " << p.weight << " grams\n";
+
+        cout << left << setw(22) << "Stone Deduction"
+             << ": " << p.stoneWeight << " grams\n";
+
+        cout << left << setw(22) << "Net Gold Weight"
+             << ": " << netWeight << " grams\n";
+
+        cout << left << setw(22) << "Purity"
+             << ": " << p.purity << "%\n";
+
+        cout << left << setw(22) << "Gold Rate"
+             << ": Rs. " << p.goldRate << "/gram\n";
+
+        cout << left << setw(22) << "Gold Value"
+             << ": Rs. " << goldValue << "\n";
+
+        cout << left << setw(22) << "Calculation Type"
+             << ": " << calculationType << "\n";
+
+        cout << left << setw(22) << "Loan Amount"
+             << ": Rs. " << loan << "\n";
+
+        cout << left << setw(22) << "Monthly Interest"
+             << ": Rs. " << interest << "\n";
+
+        cout << "==============================================\n";
+    }
+};
+
+int main() {
+
+    Valuer valuer;
+    Pledge pledges[3];
+
+    cout << fixed << setprecision(2);
+
+    cout << "==============================================\n";
+    cout << "       GOLD LOAN VALUATION & INTEREST ENGINE\n";
+    cout << "              Project P321\n";
+    cout << "              By Sapna Yogi\n";
+    cout << "==============================================\n";
+
+    for (int i = 0; i < 3; i++) {
+
+        cout << "\nEnter Details For Pledge " << i + 1 << "\n";
+        cout << "----------------------------------------------\n";
+
+        pledges[i].id = i + 1;
+
+        cout << "Enter customer name: ";
+        getline(cin >> ws, pledges[i].customerName);
+
+        cout << "Enter gold weight (grams): ";
+        cin >> pledges[i].weight;
+
+        cout << "Enter gold purity (%): ";
+        cin >> pledges[i].purity;
+
+        cout << "Enter current gold rate per gram: Rs. ";
+        cin >> pledges[i].goldRate;
+
+        cout << "Enter stone weight deduction (grams): ";
+        cin >> pledges[i].stoneWeight;
+
+        cout << "\nChoose Loan Calculation Method:\n";
+        cout << "1. Basic Loan Calculation\n";
+        cout << "2. Loan With Stone Deduction\n";
+        cout << "3. Promotional Loan Calculation\n";
+
+        int choice;
+        cout << "Enter choice: ";
+        cin >> choice;
+
+        try {
+
+            double loan = 0;
+
+            if (choice == 1) {
+
+                loan = valuer.loanAmount(
+                    pledges[i].weight,
+                    pledges[i].purity,
+                    pledges[i].goldRate
+                );
+
+                pledges[i].stoneWeight = 0;
+            }
+
+            else if (choice == 2) {
+
+                loan = valuer.loanAmount(
+                    pledges[i].weight,
+                    pledges[i].purity,
+                    pledges[i].goldRate,
+                    pledges[i].stoneWeight
+                );
+            }
+
+            else if (choice == 3) {
+
+                loan = valuer.loanAmount(
+                    pledges[i].weight,
+                    pledges[i].purity,
+                    pledges[i].goldRate,
+                    pledges[i].stoneWeight,
+                    true
+                );
+
+            }
+
+            else {
+                throw invalid_argument("Invalid calculation choice!");
+            }
+
+            printValuation:
+            valuer.printValuation(pledges[i], loan, choice);
+
+        }
+
+        catch (const exception& e) {
+            cout << "\nERROR: " << e.what() << "\n";
+        }
+    }
+
+    cout << "\n==============================================\n";
+    cout << "       ALL VALUATIONS COMPLETED\n";
+    cout << "       Project By: Sapna Yogi\n";
+    cout << "==============================================\n";
+
+    return 0;
+}
